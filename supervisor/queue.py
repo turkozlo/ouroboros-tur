@@ -1429,15 +1429,17 @@ def enqueue_evolution_task_if_needed() -> None:
     # --- Evolution campaign cycle / budget caps ---
 
     max_cycles = get_evolution_max_cycles()
-    current_cycle = int(st.get("evolution_cycle") or 0)
-    if max_cycles > 0 and current_cycle >= max_cycles:
-        complete_evolution_campaign(f"max cycles reached ({max_cycles})")
-        update_state(_disable_evolution)
-        send_with_budget(
-            int(owner_chat_id),
-            f"🧬 Evolution completed: reached the configured max of {max_cycles} cycles.",
-        )
-        return
+    if max_cycles > 0:
+        campaign = _read_evolution_campaign()
+        cycles_done = int(campaign.get("cycles_done") or 0)
+        if cycles_done >= max_cycles:
+            complete_evolution_campaign(f"max cycles reached ({max_cycles})")
+            update_state(_disable_evolution)
+            send_with_budget(
+                int(owner_chat_id),
+                f"🧬 Evolution completed: reached the configured max of {max_cycles} cycles.",
+            )
+            return
 
     evo_budget = get_evolution_budget_usd()
     if evo_budget > 0:

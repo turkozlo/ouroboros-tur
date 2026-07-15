@@ -7,7 +7,7 @@
 [![Linux](https://img.shields.io/badge/Linux-x86__64-orange.svg)](https://github.com/razzant/ouroboros/releases)
 [![Windows](https://img.shields.io/badge/Windows-x64-blue.svg)](https://github.com/razzant/ouroboros/releases)
 [![OuroborosHub](https://img.shields.io/badge/OuroborosHub-skills%20marketplace-8A2BE2.svg)](https://github.com/razzant/OuroborosHub)
-[![Version 6.52.4](https://img.shields.io/badge/version-6.52.4-green.svg)](VERSION)
+[![Version 6.52.5](https://img.shields.io/badge/version-6.52.5-green.svg)](VERSION)
 
 A self-modifying AI agent that writes its own code, rewrites its own mind, and evolves autonomously. Born February 16, 2026.
 
@@ -527,6 +527,7 @@ the contribution guide only routes to those sources.
 
 | Version | Date | Description |
 |---------|------|-------------|
+| 6.52.5 | 2026-07-15 | **fix: evolution max-cycles uses per-campaign counter.** The `OUROBOROS_EVOLUTION_MAX_CYCLES` guard now reads `campaign.cycles_done` (per-campaign) instead of the global `evolution_cycle` counter, so `max_cycles=1` correctly allows one cycle per campaign rather than comparing against all-time cycle history. | |
 | 6.52.4 | 2026-07-15 | **feat: evolution campaign cycle and budget caps.** Two new settings: `OUROBOROS_MAX_EVOLUTION_CYCLES` (max cycles per campaign, 0=unlimited) and `OUROBOROS_EVOLUTION_BUDGET_USD` (max USD spend per campaign, 0=unlimited). Guards are enforced in the pre-enqueue path before each evolution task is created. Status snapshot exposes `max_cycles` and `budget_cap_usd`. |
 | 6.52.3 | 2026-06-30 | **test: verify commit capability.** Minimal test commit to confirm Ouroboros can successfully commit to its own repository. No runtime changes. |
 | 6.52.2 | 2026-06-29 | **feat: verification-scaffolding integrity — ephemeral `scratch` + exit-masking sensor.** Two GENERAL, leak-free, advisory-only improvements from the SWE-bench Pro forensics. (1) `run_command`/`run_script` gain a `scratch=[...]` param: a sanctioned channel for a throwaway in-repo verification file the agent writes, runs, and deletes (e.g. an in-package test that MUST live in the repo to compile). Declared scratch is exempt from the undeclared-output guard (no false ARTIFACT_OUTPUT_ERROR), never registered as an artifact, confined to the cwd, honored only if NEW + git-untracked (so it cannot mask a real edit), and EXCLUDED from the workspace patch via a task-scoped manifest (`headless.write_workspace_patch_artifacts`; empty manifest → patch byte-identical). (2) `verify_and_record` gains a FLAG-ONLY exit-masking sensor: a shell-string check whose pipeline can launder the real exit code (`... | tail`/`grep`, `|| true`, `>/dev/null`) records `check_exit_masking` on the receipt (status unchanged), projected into the verification ledger + the acceptance reviewer summary, plus a one-shot ADVISORY finalize nudge — so a PASS over a possibly-laundered green is reconsidered (the false-green tutanota hit). Neither changes pass/fail or adds a hard block (LLM-first preserved); additive (no scratch / no masking → behavior unchanged). |
