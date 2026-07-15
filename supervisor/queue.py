@@ -20,6 +20,8 @@ from supervisor.state import (
 from supervisor.message_bus import send_with_budget
 from ouroboros.config import (
     FINALIZATION_GRACE_DEFAULT_SEC,
+    get_evolution_budget_usd,
+    get_evolution_max_cycles,
     get_finalization_grace_sec,
     get_per_call_timeout_ceiling_sec,
     get_task_abs_ceiling_sec,
@@ -34,6 +36,7 @@ from supervisor.evolution_lifecycle import (
     _write_evolution_campaign,
     begin_evolution_transaction,
     build_evolution_task_text,
+    complete_evolution_campaign,
     evolution_block_reason,
     notify_owner_cycle_outcome,
     pause_evolution_campaign,
@@ -1324,6 +1327,8 @@ def get_evolution_status_snapshot() -> Dict[str, Any]:
         # /api/state stays serializable on onboarding installs.
         "budget_remaining_usd": remaining if math.isfinite(remaining) else None,
         "budget_reserve_usd": float(EVOLUTION_BUDGET_RESERVE),
+        "max_cycles": get_evolution_max_cycles(),
+        "budget_cap_usd": get_evolution_budget_usd(),
         "pending_count": len(PENDING),
         "running_count": len(RUNNING),
         "queued_task_id": str((queued_task or {}).get("id") or ""),
@@ -1420,6 +1425,35 @@ def enqueue_evolution_task_if_needed() -> None:
             f"/evolve start with a DIFFERENT objective."
         )
         return
+
+    # --- Evolution campaign cycle / budget caps ---
+
+    max_cycles = get_evolution_max_cycles()
+    current_cycle = int(st.get("evolution_cycle") or 0)
+    if max_cycles > 0 and current_cycle >= max_cycles:
+        complete_evolution_campaign(f"max cycles reached ({max_cycles})")
+        update_state(_disable_evolution)
+        send_with_budget(
+            int(owner_chat_id),
+            f"🧬 Evolution completed: reached the configured max of {max_cycles} cycles.",
+        )
+        return
+
+    evo_budget = get_evolution_budget_usd()
+    if evo_budget > 0:
+        campaign = _read_evolution_campaign()
+        campaign_spent = round(float(campaign.get("budget_spent_usd") or 0.0), 4)
+        if campaign_spent >= evo_budget:
+            complete_evolution_campaign(
+                f"budget cap reached (${evo_budget:.2f})"
+            )
+            update_state(_disable_evolution)
+            send_with_budget(
+                int(owner_chat_id),
+                f"🧬 Evolution completed: spent ${campaign_spent:.2f}, "
+                f"cap was ${evo_budget:.2f}.",
+            )
+            return
 
     remaining = budget_remaining(st)
     if remaining < EVOLUTION_BUDGET_RESERVE:

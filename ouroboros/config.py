@@ -174,6 +174,11 @@ SETTINGS_DEFAULTS = {
     "OUROBOROS_POST_TASK_EVOLUTION": "false",
     "OUROBOROS_POST_TASK_EVOLUTION_CADENCE": "llm",
     "OUROBOROS_POST_TASK_EVOLUTION_BUDGET_USD": 0.0,
+    # Evolution campaign limits. 0 = unlimited / no cap.
+    # MAX_CYCLES: stop the campaign after this many completed cycles.
+    # BUDGET_USD: stop the campaign when its cumulative spend reaches this.
+    "OUROBOROS_EVOLUTION_MAX_CYCLES": 0,
+    "OUROBOROS_EVOLUTION_BUDGET_USD": 0.0,
     # Optional owner steer appended to each evolution cycle's objective (never
     # overrides the LLM-first promotion). Empty = pure LLM choice.
     "OUROBOROS_EVOLUTION_PERSISTENT_OBJECTIVE": "",
@@ -725,6 +730,30 @@ def get_post_task_evolution_budget_usd() -> float:
     raw = os.environ.get(
         "OUROBOROS_POST_TASK_EVOLUTION_BUDGET_USD",
         SETTINGS_DEFAULTS["OUROBOROS_POST_TASK_EVOLUTION_BUDGET_USD"],
+    )
+    try:
+        return max(0.0, float(raw))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def get_evolution_max_cycles() -> int:
+    """Max evolution cycles per campaign (0 = unlimited)."""
+    raw = os.environ.get(
+        "OUROBOROS_EVOLUTION_MAX_CYCLES",
+        SETTINGS_DEFAULTS["OUROBOROS_EVOLUTION_MAX_CYCLES"],
+    )
+    try:
+        return max(0, int(raw))
+    except (TypeError, ValueError):
+        return 0
+
+
+def get_evolution_budget_usd() -> float:
+    """Max USD spend per evolution campaign (0 = unlimited)."""
+    raw = os.environ.get(
+        "OUROBOROS_EVOLUTION_BUDGET_USD",
+        SETTINGS_DEFAULTS["OUROBOROS_EVOLUTION_BUDGET_USD"],
     )
     try:
         return max(0.0, float(raw))
