@@ -513,6 +513,16 @@ export function renderSettingsPage() {
                                 <input id="s-evo-budget" placeholder="0">
                                 <div class="settings-inline-note">Minimum remaining global budget required to start a post-task cycle. <code>0</code> = rely on the normal gates. Running cycles still inherit the global per-task soft cap and the supervisor's reserved-budget floor.</div>
                             </div>
+                            <div class="form-field">
+                                <label>Max Cycles per Campaign</label>
+                                <input id="s-evo-max-cycles" type="number" min="0" step="1" placeholder="0">
+                                <div class="settings-inline-note">Maximum evolution cycles in a single campaign. <code>0</code> = unlimited. Applies after restart.</div>
+                            </div>
+                            <div class="form-field">
+                                <label>Campaign Budget Cap (USD)</label>
+                                <input id="s-evo-budget-cap" type="number" min="0" step="0.5" placeholder="0">
+                                <div class="settings-inline-note">Maximum USD spend per evolution campaign. <code>0</code> = unlimited. Applies after restart.</div>
+                            </div>
                         </div>
                         <div class="form-field">
                             <label>Standing Objective (optional)</label>
